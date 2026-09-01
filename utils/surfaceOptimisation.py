@@ -7,8 +7,6 @@ from utils.lsqnonlin import lsqnonlin
 def etm(depth,depthMax,linkAngle,linkTo,d):
     lambda_ = 10.0
 
-    # Octave's lsqnonlin passes depth as a column while the other inputs
-    # remain rows, so these expressions expand to n-by-n blocks.
     depth = np.asarray(depth).reshape(-1)
     depthMax = np.asarray(depthMax).reshape(-1)
     linkAngle = np.asarray(linkAngle).reshape(-1)
@@ -64,14 +62,6 @@ def surfaceOptimisation(pointsTemplate,pointsImage,camera,depthMax,linkAngle,lin
     lower_bound = np.zeros(nPoints)
     upper_bound = np.asarray(depthMax, dtype=float).reshape(-1)
 
-    # depth = lsqnonlin(
-    #     lambda candidate: etm(
-    #         candidate, depthMax, linkAngle, linkTo, d
-    #     ),
-    #     np.asarray(depthInit, dtype=float).reshape(-1),
-    #     lower_bound,
-    #     upper_bound,
-    # ).reshape(1, -1)
     
     results = least_squares(
         etm,
