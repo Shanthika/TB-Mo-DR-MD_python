@@ -2,17 +2,23 @@ import numpy as np
 from scipy.spatial.distance import pdist, squareform
 
 def inextensibleTemplateBounding(pointsTemplate,pointsImage,camera,noiseLevelMax):
+    '''
+    pointsTemplate: Nx2 
+    pointsImage: Nx2
+    camera: P=[M|p4]; 3x4
 
+    '''
 
     nPoints = pointsTemplate.shape[0]
-    inp_3D = np.concatenate((pointsTemplate, np.zeros((nPoints, 1))), axis=1)
+    inp_3D = np.concatenate((pointsTemplate, np.zeros((nPoints, 1))), axis=1) # Nx3
     D = squareform(pdist(inp_3D)) + noiseLevelMax
     
 
     camera = camera[0][0][3] 
     iM = np.linalg.inv(camera[:,:3])
+    # camera center C = -M_inv p4
     C = -iM@camera[:,-1]
-    v = iM@np.concatenate((pointsImage.T, np.ones((1, nPoints))),axis=0)
+    v = iM@np.concatenate((pointsImage.T, np.ones((1, nPoints))),axis=0) # view vector: 3xN
     v = v / np.linalg.norm(v, axis=0, keepdims=True) 
 
 
@@ -56,7 +62,8 @@ def inextensibleTemplateBounding(pointsTemplate,pointsImage,camera,noiseLevelMax
             if np.any(ac == 1):
                 c=1
 
-    bounds3D = np.tile(depth, (3, 1)) * v + np.tile(C, ( nPoints,1)).T
+
+    bounds3D = np.tile(depth, (3, 1)) * v + np.tile(C, ( nPoints,1)).T 
 
     # linkAngle = alphA(sub2ind([nPoints nPoints],1:nPoints,linkTo));
     linkAngle = alphA[np.arange(nPoints), linkTo]

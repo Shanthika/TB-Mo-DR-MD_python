@@ -1,5 +1,6 @@
 import numpy as np
 from scipy.spatial.distance import pdist, squareform
+from scipy.optimize import least_squares
 from utils.lsqnonlin import lsqnonlin
 
 
@@ -14,21 +15,14 @@ def etm(depth,depthMax,linkAngle,linkTo,d):
     linkTo = np.asarray(linkTo, dtype=int).reshape(-1)
     d = np.asarray(d).reshape(-1)
 
-    depth_col = depth[:, None]
-    linked_depth_col = depth[linkTo, None]
-    depthError = depthMax[None, :] - depth_col
+    linked_depth = depth[linkTo]
+    depth_error = depthMax - depth
 
-    linkError = lambda_ * (
-        np.sqrt(
-            (np.cos(linkAngle)[None, :] * linked_depth_col - depth_col) ** 2
-            + (np.sin(linkAngle)[None, :] * linked_depth_col) ** 2
-        ) - d[None, :]
-    )
+    link_error = lambda_ * (np.sqrt((np.cos(linkAngle)* linked_depth - depth) ** 2+ (np.sin(linkAngle)* linked_depth) ** 2) - d)
 
-    # Transposition only permutes residual entries (and therefore leaves the
-    # least-squares problem unchanged); this ordering reproduces Octave's SVD
-    # iteration path with NumPy's LAPACK interface.
-    return np.concatenate((depthError, linkError), axis=1).T.ravel(order="F")
+
+    return np.concatenate((depth_error, link_error), axis=0)
+
 
 
 
@@ -55,7 +49,6 @@ def surfaceOptimisation(pointsTemplate,pointsImage,camera,depthMax,linkAngle,lin
 
     ind = depthMax[linkTo[indNP]] > d[indNP] / np.tan(linkAngle[indNP])
     indNP_NEL = np.flatnonzero(ind) #the non-pairwise indices with no exact length
-    indNP_EL = np.flatnonzero(ind) #the non-pairwise indices with exact length
 
     # MATLAB uses copy-on-write here; preserve depthMax as the upper bound.
     depthInit = np.array(depthMax, dtype=float, copy=True)
@@ -70,15 +63,25 @@ def surfaceOptimisation(pointsTemplate,pointsImage,camera,depthMax,linkAngle,lin
 
     lower_bound = np.zeros(nPoints)
     upper_bound = np.asarray(depthMax, dtype=float).reshape(-1)
-    depth = lsqnonlin(
-        lambda candidate: etm(
-            candidate, depthMax, linkAngle, linkTo, d
-        ),
-        np.asarray(depthInit, dtype=float).reshape(-1),
-        lower_bound,
-        upper_bound,
-    ).reshape(1, -1)
 
+    # depth = lsqnonlin(
+    #     lambda candidate: etm(
+    #         candidate, depthMax, linkAngle, linkTo, d
+    #     ),
+    #     np.asarray(depthInit, dtype=float).reshape(-1),
+    #     lower_bound,
+    #     upper_bound,
+    # ).reshape(1, -1)
+    
+    results = least_squares(
+        etm,
+        depthInit,
+        args=(depthMax, linkAngle, linkTo, d),
+        bounds=(lower_bound, upper_bound),
+        method="trf"
+    )
+
+    depth = results.x.reshape(1, -1)
     Q = np.tile(depth, (3, 1)) * v + np.tile(C, (nPoints, 1)).T
 
     return depth, Q

@@ -15,7 +15,7 @@ def demo_inextensibleReconstruction(scene: SceneData | None = None, show: bool =
     k = 225/585; # in mm/px
     corTerm = 1
 
-    depth,linkTo,bounds3D,linkAngle = inextensibleTemplateBounding(k*scene.templateTemplatePoints, scene.rightTemplatePoints, scene.cameraRight, corTerm)
+    depth,linkTo,bounds3D,linkAngle = inextensibleTemplateBounding(k*scene.templateTemplatePoints, scene.rightTemplatePoints,scene.cameraRight, corTerm)
 
     depth, QTemplate = surfaceOptimisation(k*scene.templateTemplatePoints, scene.rightTemplatePoints,scene.cameraRight,depth,linkAngle,linkTo,corTerm)
 
@@ -26,7 +26,6 @@ def demo_inextensibleReconstruction(scene: SceneData | None = None, show: bool =
     x_template, y_template = np.meshgrid(
     np.linspace(1, scene.imTemplate.shape[1], gx),
     np.linspace(1, scene.imTemplate.shape[0], gy))
-
 
     # transfer to right images
     TPS = GTPSW_TPS_compute_FDPMat(scene.templateTemplatePoints) @ scene.rightTemplatePoints
