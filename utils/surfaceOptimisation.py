@@ -1,28 +1,17 @@
 import numpy as np
 from scipy.spatial.distance import pdist, squareform
 from scipy.optimize import least_squares
-from utils.lsqnonlin import lsqnonlin
-
 
 def etm(depth,depthMax,linkAngle,linkTo,d):
     lambda_ = 10.0
 
-    depth = np.asarray(depth).reshape(-1)
-    depthMax = np.asarray(depthMax).reshape(-1)
-    linkAngle = np.asarray(linkAngle).reshape(-1)
-    linkTo = np.asarray(linkTo, dtype=int).reshape(-1)
-    d = np.asarray(d).reshape(-1)
 
     linked_depth = depth[linkTo]
     depth_error = depthMax - depth
 
     link_error = lambda_ * (np.sqrt((np.cos(linkAngle)* linked_depth - depth) ** 2+ (np.sin(linkAngle)* linked_depth) ** 2) - d)
-
-
-    return np.concatenate((depth_error, link_error), axis=0)
-
-
-
+    e = np.concatenate((depth_error, link_error), axis=0)
+    return e
 
 def surfaceOptimisation(pointsTemplate,pointsImage,camera,depthMax,linkAngle,linkTo,noiseLevelMax):
 
@@ -47,6 +36,7 @@ def surfaceOptimisation(pointsTemplate,pointsImage,camera,depthMax,linkAngle,lin
 
     ind = depthMax[linkTo[indNP]] > d[indNP] / np.tan(linkAngle[indNP])
     indNP_NEL = np.flatnonzero(ind) #the non-pairwise indices with no exact length
+    indNP_EL = np.flatnonzero(ind) #the non-pairwise indices with exact length
 
     # MATLAB uses copy-on-write here; preserve depthMax as the upper bound.
     depthInit = np.array(depthMax, dtype=float, copy=True)
@@ -62,7 +52,6 @@ def surfaceOptimisation(pointsTemplate,pointsImage,camera,depthMax,linkAngle,lin
     lower_bound = np.zeros(nPoints)
     upper_bound = np.asarray(depthMax, dtype=float).reshape(-1)
 
-    
     results = least_squares(
         etm,
         depthInit,
@@ -70,7 +59,6 @@ def surfaceOptimisation(pointsTemplate,pointsImage,camera,depthMax,linkAngle,lin
         bounds=(lower_bound, upper_bound),
         method="trf"
     )
-
     depth = results.x.reshape(1, -1)
     Q = np.tile(depth, (3, 1)) * v + np.tile(C, (nPoints, 1)).T
 

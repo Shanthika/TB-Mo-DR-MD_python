@@ -5,8 +5,8 @@ from utils.inextensibleTemplateBounding import inextensibleTemplateBounding
 from utils.surfaceOptimisation import surfaceOptimisation
 from utils.loader import SceneData
 from utils.tps import GTPSW_TPS_compute_FDPMat, GTPSW_TPS_kernelize
-from scipy.interpolate import RectBivariateSpline
 from utils.visualize import projectMesh, plotMesh
+from scipy.interpolate import RectBivariateSpline
 
 
 def demo_inextensibleReconstruction(scene: SceneData | None = None, show: bool = True) -> None:
@@ -27,22 +27,22 @@ def demo_inextensibleReconstruction(scene: SceneData | None = None, show: bool =
     np.linspace(1, scene.imTemplate.shape[1], gx),
     np.linspace(1, scene.imTemplate.shape[0], gy))
 
+
     # transfer to right images
-    TPS = GTPSW_TPS_compute_FDPMat(scene.templateTemplatePoints) @ scene.rightTemplatePoints
+    TPS = scene.rightTemplatePoints.T @ GTPSW_TPS_compute_FDPMat(scene.templateTemplatePoints).T
     W = GTPSW_TPS_kernelize(scene.templateTemplatePoints, np.column_stack((x_template.ravel(order="F"),y_template.ravel(order="F"))))
 
-    xyRight = W @ TPS
-    xyRight = np.reshape(xyRight,np.stack([gy,gx,2]))
+    xyRight = TPS @ W.T
+    xyRight = np.reshape(xyRight.T,np.stack([gy,gx,2]))
     xRight = xyRight[:,:,0]
     yRight = xyRight[:,:,1]
 
-
     # template
-    TPS = GTPSW_TPS_compute_FDPMat(scene.templateTemplatePoints) @ QTemplate.T
+    TPS = QTemplate @ GTPSW_TPS_compute_FDPMat(scene.templateTemplatePoints).T 
     W = GTPSW_TPS_kernelize(scene.templateTemplatePoints, np.column_stack((x_template.ravel(order="F"),y_template.ravel(order="F"))))
 
-    xyzTemplate = W @ TPS
-    xyzTemplate = np.reshape(xyzTemplate,np.stack([gy,gx,3]))
+    xyz_template = TPS @ W.T
+    xyz_template = np.reshape(xyz_template.T,np.stack([gy,gx,3]))
 
     az, ae = 40, 48
 
@@ -51,9 +51,9 @@ def demo_inextensibleReconstruction(scene: SceneData | None = None, show: bool =
     ax = fig.add_subplot(111, projection="3d")
 
     c = (0.9, 0.75, 0.2)
-    x = xyzTemplate[:, :, 0]
-    y = xyzTemplate[:, :, 1]
-    z = xyzTemplate[:, :, 2]
+    x = xyz_template[:, :, 0]
+    y = xyz_template[:, :, 1]
+    z = xyz_template[:, :, 2]
 
     rows, cols = z.shape
     # Original parametric grid
@@ -77,9 +77,9 @@ def demo_inextensibleReconstruction(scene: SceneData | None = None, show: bool =
     ax.plot(QTemplate[0, :],QTemplate[1, :],QTemplate[2, :],linestyle="none",marker="o",markersize=4,markeredgecolor=(0.9, 0.9, 0.9),markerfacecolor="none",markeredgewidth=1)
     ax.plot(QTemplate[0, :],QTemplate[1, :],QTemplate[2, :],linestyle="none",marker=".",markersize=5,color=(0.1, 0.1, 0.1))
 
-    ax.plot(xyzTemplate[0, 0, 0],xyzTemplate[0, 0, 1],xyzTemplate[0, 0, 2],"r.",markersize=5)
-    ax.plot(xyzTemplate[-1, 0, 0],xyzTemplate[-1, 0, 1],xyzTemplate[-1, 0, 2],"g.",markersize=5)
-    ax.plot(xyzTemplate[0, -1, 0],xyzTemplate[0, -1, 1],xyzTemplate[0, -1, 2],"c.",markersize=5)
+    ax.plot(xyz_template[0, 0, 0],xyz_template[0, 0, 1],xyz_template[0, 0, 2],"r.",markersize=5)
+    ax.plot(xyz_template[-1, 0, 0],xyz_template[-1, 0, 1],xyz_template[-1, 0, 2],"g.",markersize=5)
+    ax.plot(xyz_template[0, -1, 0],xyz_template[0, -1, 1],xyz_template[0, -1, 2],"c.",markersize=5)
 
 
     ax.view_init(elev=ae, azim=az)
@@ -93,7 +93,7 @@ def demo_inextensibleReconstruction(scene: SceneData | None = None, show: bool =
 
     plt.show()
 
-    mRight = projectMesh(xyzTemplate,scene.cameraRight[0][0][3] )
+    mRight = projectMesh(xyz_template,scene.cameraRight[0][0][3] )
 
     plt.figure()
     plt.imshow(scene.imRight)
